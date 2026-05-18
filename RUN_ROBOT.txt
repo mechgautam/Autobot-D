@@ -1,0 +1,114 @@
+═══════════════════════════════════════════════════════════════
+🤖 FINAL WORKING ROBOT - COMPLETE INSTRUCTIONS
+═══════════════════════════════════════════════════════════════
+
+📦 STEP 1: TRANSFER FILES TO PI
+═══════════════════════════════════════════════════════════════
+On your laptop (PowerShell):
+
+cd "C:\Users\ADVIK GAUTAM\Desktop\working"
+scp robot_final_working.py DISABLE_AUTOSTART.sh pi@10.59.179.72:~/Desktop/Screwbot/
+ssh pi@10.59.179.72 "chmod +x ~/Desktop/Screwbot/DISABLE_AUTOSTART.sh"
+
+
+🛑 STEP 2: DISABLE ALL AUTO-STARTUPS (ONE TIME ONLY)
+═══════════════════════════════════════════════════════════════
+On Pi (SSH):
+
+cd ~/Desktop/Screwbot
+bash DISABLE_AUTOSTART.sh
+
+
+🚀 STEP 3: RUN THE ROBOT
+═══════════════════════════════════════════════════════════════
+On Pi (SSH):
+
+cd ~/Desktop/Screwbot
+python3 robot_final_working.py
+
+
+✅ EXPECTED OUTPUT:
+═══════════════════════════════════════════════════════════════
+→ Stopping pipewire services...
+✓ GPIO initialized
+
+============================================================
+🤖 SCREW BOT - FINAL VERSION
+============================================================
+Motors: 4x BO (GPIO)
+Servos: 3x PCA9685
+Camera: Pi Camera v1.3
+============================================================
+→ Camera will be used for QR scanning
+  (VLC streaming disabled to allow QR scanning)
+→ Starting QR scanner...
+[libcamera messages...]
+✓ QR scanner ready
+
+→ System ready!
+• TCP server: port 5001
+• Show QR code to Pi camera
+• Or use laptop: python laptop_qr_sender.py
+• Press Ctrl+C to stop
+
+
+📱 STEP 4: SHOW QR CODE
+═══════════════════════════════════════════════════════════════
+Hold your QR code (e.g., "test1") in front of Pi camera
+
+You will see:
+✓✓✓ QR DETECTED: test1 ✓✓✓
+
+Then robot will:
+1. Pickup sequence
+2. Execute route
+3. Drop sequence
+4. Mission complete!
+
+
+🔧 TROUBLESHOOTING
+═══════════════════════════════════════════════════════════════
+
+Problem: "Pipeline handler in use"
+Solution:
+  systemctl --user stop pipewire wireplumber
+  python3 robot_final_working.py
+
+Problem: "Address already in use"
+Solution:
+  sudo kill -9 $(lsof -t -i:5001)
+  python3 robot_final_working.py
+
+Problem: Still not working
+Solution:
+  sudo reboot
+  # After reboot:
+  cd ~/Desktop/Screwbot
+  bash DISABLE_AUTOSTART.sh
+  python3 robot_final_working.py
+
+
+📋 QUICK REFERENCE
+═══════════════════════════════════════════════════════════════
+
+SSH to Pi:
+  ssh pi@10.59.179.72
+
+Transfer single file:
+  scp robot_final_working.py pi@10.59.179.72:~/Desktop/Screwbot/
+
+Run robot:
+  cd ~/Desktop/Screwbot && python3 robot_final_working.py
+
+Stop robot:
+  Press Ctrl+C
+
+Check what's using camera:
+  sudo lsof | grep video
+
+Check what's using port 5001:
+  sudo lsof -i :5001
+
+
+✅ THAT'S IT! ROBOT IS READY TO USE!
+═══════════════════════════════════════════════════════════════

@@ -1,0 +1,9 @@
+# Web Interface Requirements for Raspberry Pi
+Flask>=2.3.0
+Flask-CORS>=4.0.0
+opencv-python>=4.8.0
+qrcode>=7.4.2
+Pillow>=10.0.0
+RPi.GPIO>=0.7.1
+adafruit-circuitpython-pca9685>=3.4.0
+adafruit-circuitpython-motor>=3.4.0

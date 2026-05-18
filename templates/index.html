@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robot Control Interface</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 Robot Control Interface</h1>
+            <div id="status" class="status">Connecting...</div>
+        </header>
+
+        <div class="grid-layout">
+            <!-- Camera Feed Section -->
+            <section class="card camera-section">
+                <h2>📹 Camera Feed</h2>
+                <div class="camera-container">
+                    <img id="cameraFeed" src="" alt="Camera feed will appear here" style="display:none;">
+                    <div id="cameraPlaceholder" class="camera-placeholder">
+                        Click "Start Camera" to view live feed
+                    </div>
+                </div>
+                <div class="button-group">
+                    <button onclick="startCamera()" class="btn btn-success">Start Camera</button>
+                    <button onclick="stopCamera()" class="btn btn-danger">Stop Camera</button>
+                </div>
+            </section>
+
+            <!-- Direction Control -->
+            <section class="card direction-section">
+                <h2>🎮 Direction Control</h2>
+                <div class="direction-pad">
+                    <button onclick="moveDirection('forward')" class="btn-dir btn-up">▲<br>Forward</button>
+                    <div class="direction-middle">
+                        <button onclick="moveDirection('left')" class="btn-dir btn-left">◄<br>Left</button>
+                        <button onclick="moveDirection('stop')" class="btn-dir btn-stop">■<br>Stop</button>
+                        <button onclick="moveDirection('right')" class="btn-dir btn-right">►<br>Right</button>
+                    </div>
+                    <button onclick="moveDirection('backward')" class="btn-dir btn-down">▼<br>Backward</button>
+                </div>
+                <div class="duration-control">
+                    <label>Duration: <span id="durationValue">0.5</span>s</label>
+                    <input type="range" id="moveDuration" min="0.1" max="3" step="0.1" value="0.5" 
+                           oninput="document.getElementById('durationValue').textContent = this.value">
+                </div>
+            </section>
+        </div>
+
+        <!-- Motor Testing -->
+        <section class="card">
+            <h2>⚙️ Individual Motor Testing</h2>
+            <div class="motor-grid">
+                <div class="motor-control">
+                    <h3>Motor 1 - Front Left</h3>
+                    <button onclick="testMotor(1, 'forward')" class="btn btn-primary">Forward</button>
+                    <button onclick="testMotor(1, 'backward')" class="btn btn-warning">Backward</button>
+                    <button onclick="testMotor(1, 'stop')" class="btn btn-danger">Stop</button>
+                </div>
+                <div class="motor-control">
+                    <h3>Motor 2 - Front Right</h3>
+                    <button onclick="testMotor(2, 'forward')" class="btn btn-primary">Forward</button>
+                    <button onclick="testMotor(2, 'backward')" class="btn btn-warning">Backward</button>
+                    <button onclick="testMotor(2, 'stop')" class="btn btn-danger">Stop</button>
+                </div>
+                <div class="motor-control">
+                    <h3>Motor 3 - Back Left</h3>
+                    <button onclick="testMotor(3, 'forward')" class="btn btn-primary">Forward</button>
+                    <button onclick="testMotor(3, 'backward')" class="btn btn-warning">Backward</button>
+                    <button onclick="testMotor(3, 'stop')" class="btn btn-danger">Stop</button>
+                </div>
+                <div class="motor-control">
+                    <h3>Motor 4 - Back Right</h3>
+                    <button onclick="testMotor(4, 'forward')" class="btn btn-primary">Forward</button>
+                    <button onclick="testMotor(4, 'backward')" class="btn btn-warning">Backward</button>
+                    <button onclick="testMotor(4, 'stop')" class="btn btn-danger">Stop</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Servo Control -->
+        <section class="card">
+            <h2>🦾 Robotic Arm Servo Control</h2>
+            <div class="servo-grid">
+                <div class="servo-control">
+                    <h3>Base Rotation</h3>
+                    <input type="range" id="servoBase" min="0" max="180" value="90" 
+                           oninput="updateServoDisplay('base', this.value)">
+                    <div class="servo-value">Angle: <span id="baseValue">90</span>°</div>
+                    <button onclick="setServo('base')" class="btn btn-primary">Set</button>
+                    <button onclick="testServo('base')" class="btn btn-info">Test</button>
+                </div>
+                <div class="servo-control">
+                    <h3>Joint 1 (Lower)</h3>
+                    <input type="range" id="servoJoint1" min="0" max="180" value="90" 
+                           oninput="updateServoDisplay('joint1', this.value)">
+                    <div class="servo-value">Angle: <span id="joint1Value">90</span>°</div>
+                    <button onclick="setServo('joint1')" class="btn btn-primary">Set</button>
+                    <button onclick="testServo('joint1')" class="btn btn-info">Test</button>
+                </div>
+                <div class="servo-control">
+                    <h3>Joint 2 (Upper)</h3>
+                    <input type="range" id="servoJoint2" min="0" max="180" value="90" 
+                           oninput="updateServoDisplay('joint2', this.value)">
+                    <div class="servo-value">Angle: <span id="joint2Value">90</span>°</div>
+                    <button onclick="setServo('joint2')" class="btn btn-primary">Set</button>
+                    <button onclick="testServo('joint2')" class="btn btn-info">Test</button>
+                </div>
+                <div class="servo-control">
+                    <h3>Gripper (Teeth)</h3>
+                    <input type="range" id="servoGripper" min="0" max="180" value="90" 
+                           oninput="updateServoDisplay('gripper', this.value)">
+                    <div class="servo-value">Angle: <span id="gripperValue">90</span>°</div>
+                    <button onclick="setServo('gripper')" class="btn btn-primary">Set</button>
+                    <button onclick="testServo('gripper')" class="btn btn-info">Test</button>
+                </div>
+            </div>
+            <div class="servo-presets">
+                <button onclick="servoPreset('home')" class="btn btn-secondary">Home Position</button>
+                <button onclick="servoPreset('pickup')" class="btn btn-success">Pickup Position</button>
+                <button onclick="servoPreset('drop')" class="btn btn-warning">Drop Position</button>
+            </div>
+        </section>
+
+        <!-- Path Creator -->
+        <section class="card">
+            <h2>🗺️ Path Creator</h2>
+            <div class="path-creator">
+                <div class="path-controls">
+                    <h3>Create Path</h3>
+                    <div class="arrow-pad">
+                        <button onclick="addPathStep('forward')" class="btn-arrow">▲</button>
+                        <div>
+                            <button onclick="addPathStep('pivot_left')" class="btn-arrow">◄</button>
+                            <button onclick="clearLastStep()" class="btn-arrow btn-clear">✖</button>
+                            <button onclick="addPathStep('pivot_right')" class="btn-arrow">►</button>
+                        </div>
+                        <button onclick="addPathStep('backward')" class="btn-arrow">▼</button>
+                    </div>
+                    <div class="step-duration">
+                        <label>Step Duration: <span id="stepDurationValue">0.5</span>s</label>
+                        <input type="range" id="stepDuration" min="0.1" max="2" step="0.1" value="0.5" 
+                               oninput="document.getElementById('stepDurationValue').textContent = this.value">
+                    </div>
+                </div>
+                <div class="path-display">
+                    <h3>Path Visualization</h3>
+                    <canvas id="pathCanvas" width="400" height="400"></canvas>
+                    <div id="pathSteps" class="path-steps"></div>
+                </div>
+            </div>
+            <div class="path-actions">
+                <input type="text" id="pathLabel" placeholder="Enter path name" class="input-text">
+                <button onclick="savePath()" class="btn btn-success">Save Path & Generate QR</button>
+                <button onclick="clearPath()" class="btn btn-danger">Clear Path</button>
+                <button onclick="loadPathDialog()" class="btn btn-info">Load Saved Path</button>
+            </div>
+        </section>
+
+        <!-- QR Code Display -->
+        <section class="card" id="qrSection" style="display:none;">
+            <h2>📱 Generated QR Code</h2>
+            <div class="qr-display">
+                <img id="qrImage" src="" alt="QR Code">
+                <p id="qrLabel"></p>
+                <button onclick="downloadQR()" class="btn btn-primary">Download QR Code</button>
+            </div>
+        </section>
+
+        <!-- Saved Paths -->
+        <section class="card">
+            <h2>💾 Saved Paths</h2>
+            <div id="savedPaths" class="saved-paths">Loading...</div>
+        </section>
+    </div>
+
+    <div id="notification" class="notification"></div>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>
