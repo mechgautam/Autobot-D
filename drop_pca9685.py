@@ -9,15 +9,15 @@ i2c = busio.I2C(board.SCL, board.SDA)
 pca = PCA9685(i2c)
 pca.frequency = 50  # 50Hz for servos
 
-# Servo channels
-SERVO1_CHANNEL = 1  # Base rotation (MG995)
-SERVO2_CHANNEL = 2  # Arm joint (MG995)
-SERVO3_CHANNEL = 3  # Gripper (MG90S)
+# Servo channels - CORRECT MAPPING
+GRIPPER_CHANNEL = 0    # Gripper (MG90S)
+JOINT1_CHANNEL = 1     # Intermediate arm (MG995)
+JOINT2_CHANNEL = 2    # Upper rotating arm above base (MG995)
 
 # Create servo objects
-servo1 = servo.Servo(pca.channels[SERVO1_CHANNEL], min_pulse=500, max_pulse=2500)
-servo2 = servo.Servo(pca.channels[SERVO2_CHANNEL], min_pulse=500, max_pulse=2500)
-servo3 = servo.Servo(pca.channels[SERVO3_CHANNEL], min_pulse=500, max_pulse=2500)
+gripper = servo.Servo(pca.channels[GRIPPER_CHANNEL], min_pulse=500, max_pulse=2500)
+joint1 = servo.Servo(pca.channels[JOINT1_CHANNEL], min_pulse=500, max_pulse=2500)
+joint2 = servo.Servo(pca.channels[JOINT2_CHANNEL], min_pulse=500, max_pulse=2500)
 
 def move_servo_smooth(servo_obj, from_angle, to_angle, step=2, delay=0.02):
     """Smooth servo movement"""
@@ -30,38 +30,39 @@ def move_servo_smooth(servo_obj, from_angle, to_angle, step=2, delay=0.02):
 def drop():
     print("Starting drop sequence...")
     
-    # Initial positions (holding object) - SAFE ANGLES FOR TESTING
-    servo1.angle = 135  # Arm raised high
-    servo2.angle = 150  # Rotated up
-    servo3.angle = 30   # Gripper closed
+    # Initial positions (holding object) - converted from pigpio
+    # pigpio: SERVO1=2400µs, SERVO2=800µs, SERVO3=630µs
+    gripper.angle = 6       # 630µs → ~6° (gripper closed)
+    joint1.angle = 90      # 2400µs → ~152° (arm raised)
+    joint2.angle = 90      # 800µs → ~15° (rotated down)
     time.sleep(0.5)
     
-    # Rotate back
+    # Rotate intermediate arm back (800µs → 1760µs = 15° → 126°)
     print("Rotating back...")
-    move_servo_smooth(servo2, 150, 120)  # Rotate back
+    move_servo_smooth(joint2, 15, 80)
     time.sleep(0.5)
     
-    # Lower arm
+    # Lower arm (2400µs → 1000µs = 152° → 25°)
     print("Lowering arm...")
-    move_servo_smooth(servo1, 135, 90)  # Arm lower
+    move_servo_smooth(joint1, 60, 25)
     time.sleep(0.5)
     
-    # Open gripper
+    # Open gripper (630µs → 1250µs = 6° → 45°)
     print("Opening gripper...")
-    move_servo_smooth(servo3, 30, 60)  # Gripper open
+    move_servo_smooth(gripper, 6, 45)
     time.sleep(1)
     
-    # Raise arm again
+    # Raise arm again (1000µs → 2400µs = 25° → 152°)
     print("Raising arm...")
-    move_servo_smooth(servo1, 90, 135)  # Arm raise
+    move_servo_smooth(joint1, 25, 152)
     time.sleep(0.5)
     
-    # Rotate
-    move_servo_smooth(servo2, 120, 150)  # Rotate up
+    # Rotate intermediate arm (1760µs → 800µs = 126° → 15°)
+    move_servo_smooth(joint2, 126, 15)
     time.sleep(0.5)
     
-    # Close gripper
-    move_servo_smooth(servo3, 60, 30)  # Gripper close
+    # Close gripper (1250µs → 630µs = 45° → 6°)
+    move_servo_smooth(gripper, 45, 6)
     time.sleep(1)
     
     print("Drop complete.")

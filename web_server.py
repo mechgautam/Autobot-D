@@ -44,15 +44,17 @@ i2c = busio.I2C(board.SCL, board.SDA)
 pca = PCA9685(i2c)
 pca.frequency = 50
 
+# Correct servo channels
 SERVO_CHANNELS = {
-    'base': 1,      # Base rotation servo
-    'joint1': 2,    # First intermediate joint
-    'joint2': 3,    # Second intermediate joint (gripper)
+    'gripper': 0,   # Gripper on channel 0
+    'joint1': 1,    # Intermediate arm on channel 1
+    'joint2': 3,    # Upper rotating arm on channel 3
 }
 
 servos_obj = {}
 for name, channel in SERVO_CHANNELS.items():
     servos_obj[name] = servo.Servo(pca.channels[channel], min_pulse=500, max_pulse=2500)
+    servos_obj[name].angle = 90  # Initialize to neutral position
 
 # === CAMERA ===
 camera = None
@@ -290,21 +292,18 @@ def control_direction():
 
 @app.route('/api/servo/set', methods=['POST'])
 def set_servo():
-    """Set servo angle"""
+    """Set servo angle - REAL-TIME"""
     data = request.json
     servo_name = data.get('servo')
     angle = data.get('angle')
-    smooth = data.get('smooth', False)
     
     if servo_name not in servos_obj:
         return jsonify({'status': 'error', 'message': 'Invalid servo name'})
     
     try:
-        if smooth:
-            move_servo_smooth(servo_name, angle)
-        else:
-            set_servo_angle(servo_name, angle)
-        return jsonify({'status': 'success', 'message': f'Servo {servo_name} set to {angle}°'})
+        angle = max(0, min(180, int(angle)))
+        servos_obj[servo_name].angle = angle
+        return jsonify({'status': 'success', 'servo': servo_name, 'angle': angle})
     except Exception as e:
         return jsonify({'status': 'error', 'message': str(e)})
 

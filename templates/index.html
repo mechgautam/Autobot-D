@@ -82,45 +82,37 @@
 
         <!-- Servo Control -->
         <section class="card">
-            <h2>🦾 Robotic Arm Servo Control</h2>
+            <h2>🦾 Robotic Arm Servo Control (Real-time)</h2>
             <div class="servo-grid">
                 <div class="servo-control">
-                    <h3>Base Rotation</h3>
-                    <input type="range" id="servoBase" min="0" max="180" value="90" 
-                           oninput="updateServoDisplay('base', this.value)">
-                    <div class="servo-value">Angle: <span id="baseValue">90</span>°</div>
-                    <button onclick="setServo('base')" class="btn btn-primary">Set</button>
-                    <button onclick="testServo('base')" class="btn btn-info">Test</button>
-                </div>
-                <div class="servo-control">
-                    <h3>Joint 1 (Lower)</h3>
-                    <input type="range" id="servoJoint1" min="0" max="180" value="90" 
-                           oninput="updateServoDisplay('joint1', this.value)">
-                    <div class="servo-value">Angle: <span id="joint1Value">90</span>°</div>
-                    <button onclick="setServo('joint1')" class="btn btn-primary">Set</button>
-                    <button onclick="testServo('joint1')" class="btn btn-info">Test</button>
-                </div>
-                <div class="servo-control">
-                    <h3>Joint 2 (Upper)</h3>
-                    <input type="range" id="servoJoint2" min="0" max="180" value="90" 
-                           oninput="updateServoDisplay('joint2', this.value)">
-                    <div class="servo-value">Angle: <span id="joint2Value">90</span>°</div>
-                    <button onclick="setServo('joint2')" class="btn btn-primary">Set</button>
-                    <button onclick="testServo('joint2')" class="btn btn-info">Test</button>
-                </div>
-                <div class="servo-control">
-                    <h3>Gripper (Teeth)</h3>
+                    <h3>Gripper (Channel 0)</h3>
                     <input type="range" id="servoGripper" min="0" max="180" value="90" 
                            oninput="updateServoDisplay('gripper', this.value)">
                     <div class="servo-value">Angle: <span id="gripperValue">90</span>°</div>
                     <button onclick="setServo('gripper')" class="btn btn-primary">Set</button>
-                    <button onclick="testServo('gripper')" class="btn btn-info">Test</button>
+                </div>
+                <div class="servo-control">
+                    <h3>Joint 1 - Intermediate Arm (Channel 1)</h3>
+                    <input type="range" id="servoJoint1" min="0" max="180" value="90" 
+                           oninput="updateServoDisplay('joint1', this.value)">
+                    <div class="servo-value">Angle: <span id="joint1Value">90</span>°</div>
+                    <button onclick="setServo('joint1')" class="btn btn-primary">Set</button>
+                </div>
+                <div class="servo-control">
+                    <h3>Joint 2 - Upper Rotating Arm (Channel 3)</h3>
+                    <input type="range" id="servoJoint2" min="0" max="180" value="90" 
+                           oninput="updateServoDisplay('joint2', this.value)">
+                    <div class="servo-value">Angle: <span id="joint2Value">90</span>°</div>
+                    <button onclick="setServo('joint2')" class="btn btn-primary">Set</button>
                 </div>
             </div>
             <div class="servo-presets">
-                <button onclick="servoPreset('home')" class="btn btn-secondary">Home Position</button>
+                <button onclick="servoPreset('home')" class="btn btn-secondary">Home Position (All 90°)</button>
                 <button onclick="servoPreset('pickup')" class="btn btn-success">Pickup Position</button>
                 <button onclick="servoPreset('drop')" class="btn btn-warning">Drop Position</button>
+            </div>
+            <div style="margin-top: 20px; padding: 10px; background: #f0f0f0; border-radius: 5px;">
+                <strong>💡 Tip:</strong> Drag sliders to move servos in real-time! No need to click "Set" button.
             </div>
         </section>
 

@@ -100,21 +100,40 @@ async function testMotor(motorNum, direction) {
     }
 }
 
-// Servo Control
+// Servo Control - REAL-TIME
 function updateServoDisplay(servoName, value) {
     document.getElementById(`${servoName}Value`).textContent = value;
+    // Send to server immediately for real-time control
+    setServoRealtime(servoName, value);
+}
+
+async function setServoRealtime(servoName, angle) {
+    try {
+        await fetch(`${API_BASE}/api/servo/set`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ servo: servoName, angle: parseInt(angle) })
+        });
+    } catch (error) {
+        console.error('Servo control error:', error);
+    }
 }
 
 async function setServo(servoName) {
-    const angle = parseInt(document.getElementById(`servo${servoName.charAt(0).toUpperCase() + servoName.slice(1)}`).value);
+    const sliderMap = {
+        'gripper': 'servoGripper',
+        'joint1': 'servoJoint1',
+        'joint2': 'servoJoint2'
+    };
+    const angle = parseInt(document.getElementById(sliderMap[servoName]).value);
     try {
         const response = await fetch(`${API_BASE}/api/servo/set`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ servo: servoName, angle, smooth: true })
+            body: JSON.stringify({ servo: servoName, angle })
         });
         const data = await response.json();
-        showNotification(data.message);
+        showNotification(`${servoName} set to ${angle}°`);
     } catch (error) {
         showNotification('Failed to set servo', true);
     }
@@ -136,9 +155,9 @@ async function testServo(servoName) {
 
 async function servoPreset(preset) {
     const presets = {
-        home: { base: 90, joint1: 90, joint2: 90, gripper: 90 },
-        pickup: { base: 0, joint1: 120, joint2: 90, gripper: 90 },
-        drop: { base: 180, joint1: 0, joint2: 120, gripper: 30 }
+        home: { gripper: 90, joint1: 90, joint2: 90 },
+        pickup: { gripper: 68, joint1: 45, joint2: 113 },
+        drop: { gripper: 12, joint1: 171, joint2: 27 }
     };
     
     if (presets[preset]) {
@@ -154,7 +173,7 @@ async function setServoAngle(servoName, angle) {
     await fetch(`${API_BASE}/api/servo/set`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ servo: servoName, angle, smooth: true })
+        body: JSON.stringify({ servo: servoName, angle })
     });
 }
 

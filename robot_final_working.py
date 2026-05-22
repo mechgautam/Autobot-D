@@ -42,8 +42,8 @@ pca = PCA9685(i2c)
 pca.frequency = 50
 
 servos = {
-    'base': servo.Servo(pca.channels[1], min_pulse=500, max_pulse=2500),
-    'joint1': servo.Servo(pca.channels[2], min_pulse=500, max_pulse=2500),
+    'gripper': servo.Servo(pca.channels[0], min_pulse=500, max_pulse=2500),
+    'joint1': servo.Servo(pca.channels[1], min_pulse=500, max_pulse=2500),
     'joint2': servo.Servo(pca.channels[3], min_pulse=500, max_pulse=2500)
 }
 
@@ -102,37 +102,83 @@ def pivot_right(dur):
 
 # === SERVO FUNCTIONS ===
 def move_servo_smooth(servo_obj, to_angle, step=2, delay=0.02):
+    """Smooth servo movement with safety bounds"""
+    # Clamp angles to valid range
+    to_angle = max(0, min(180, to_angle))
     from_angle = servo_obj.angle if servo_obj.angle else 90
+    from_angle = max(0, min(180, from_angle))
+    
     direction = 1 if to_angle > from_angle else -1
     for angle in range(int(from_angle), int(to_angle) + direction * step, direction * step):
-        servo_obj.angle = angle
+        servo_obj.angle = max(0, min(180, angle))
         time.sleep(delay)
     servo_obj.angle = to_angle
 
 def pickup():
     print("→ Pickup sequence...")
-    servos['base'].angle = 90
-    servos['joint1'].angle = 120
-    servos['joint2'].angle = 60
+    
+    # Initial positions (EXACT conversion from working pigpio)
+    # pigpio: SERVO1=1000µs, SERVO2=1760µs, SERVO3=1250µs
+    servos['joint1'].angle = 45       # SERVO1: 1000µs → 45°
+    servos['joint2'].angle = 113      # SERVO2: 1760µs → 113°
+    servos['gripper'].angle = 68      # SERVO3: 1250µs → 68°
     time.sleep(0.5)
-    move_servo_smooth(servos['joint1'], 150)
-    time.sleep(0.5)
-    move_servo_smooth(servos['joint2'], 30)
+    
+    # SERVO3: 1250→630µs (Gripper close)
+    print("  Closing gripper...")
+    move_servo_smooth(servos['gripper'], 12)  # 630µs → 12°
     time.sleep(1)
-    move_servo_smooth(servos['joint1'], 120)
+    
+    # SERVO1: 1000→2400µs (Arm raise)
+    print("  Raising arm...")
+    move_servo_smooth(servos['joint1'], 171)  # 2400µs → 171°
+    time.sleep(0.5)
+    
+    # SERVO2: 1760→800µs (Rotate or lift)
+    print("  Rotating...")
+    move_servo_smooth(servos['joint2'], 27)  # 800µs → 27°
+    time.sleep(0.5)
+    
     print("✓ Pickup complete")
 
 def drop():
     print("→ Drop sequence...")
-    servos['base'].angle = 135
-    servos['joint1'].angle = 150
-    servos['joint2'].angle = 30
+    
+    # Initial positions (EXACT conversion from working pigpio)
+    # pigpio: SERVO1=2400µs, SERVO2=800µs, SERVO3=630µs
+    servos['joint1'].angle = 171      # SERVO1: 2400µs → 171°
+    servos['joint2'].angle = 27       # SERVO2: 800µs → 27°
+    servos['gripper'].angle = 12      # SERVO3: 630µs → 12°
     time.sleep(0.5)
-    move_servo_smooth(servos['joint1'], 120)
+    
+    # SERVO2: 800→1760µs (Rotate or lift)
+    print("  Rotating back...")
+    move_servo_smooth(servos['joint2'], 113)  # 1760µs → 113°
     time.sleep(0.5)
-    move_servo_smooth(servos['joint2'], 60)
+    
+    # SERVO1: 2400→1000µs (Arm lower)
+    print("  Lowering arm...")
+    move_servo_smooth(servos['joint1'], 45)  # 1000µs → 45°
+    time.sleep(0.5)
+    
+    # SERVO3: 630→1250µs (Gripper open)
+    print("  Opening gripper...")
+    move_servo_smooth(servos['gripper'], 68)  # 1250µs → 68°
     time.sleep(1)
-    move_servo_smooth(servos['base'], 90)
+    
+    # SERVO1: 1000→2400µs (Arm raise)
+    print("  Raising arm...")
+    move_servo_smooth(servos['joint1'], 171)  # 2400µs → 171°
+    time.sleep(0.5)
+    
+    # SERVO2: 1760→800µs (Rotate)
+    move_servo_smooth(servos['joint2'], 27)  # 800µs → 27°
+    time.sleep(0.5)
+    
+    # SERVO3: 1250→630µs (Gripper close)
+    move_servo_smooth(servos['gripper'], 12)  # 630µs → 12°
+    time.sleep(1)
+    
     print("✓ Drop complete")
 
 def replicate_route(route):
