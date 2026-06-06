@@ -117,26 +117,23 @@ def move_servo_smooth(servo_obj, to_angle, step=2, delay=0.02):
 def pickup():
     print("→ Pickup sequence...")
     
-    # Initial positions (EXACT conversion from working pigpio)
-    # pigpio: SERVO1=1000µs, SERVO2=1760µs, SERVO3=1250µs
-    servos['joint1'].angle = 45       # SERVO1: 1000µs → 45°
-    servos['joint2'].angle = 113      # SERVO2: 1760µs → 113°
-    servos['gripper'].angle = 68      # SERVO3: 1250µs → 68°
-    time.sleep(0.5)
-    
-    # SERVO3: 1250→630µs (Gripper close)
-    print("  Closing gripper...")
-    move_servo_smooth(servos['gripper'], 12)  # 630µs → 12°
+    # Initial position (ready to pickup - arms down, gripper open)
+    print("  Moving to pickup position...")
+    servos['gripper'].angle = 60      # Open
+    servos['joint1'].angle = 80       # Down
+    servos['joint2'].angle = 90       # Down
     time.sleep(1)
     
-    # SERVO1: 1000→2400µs (Arm raise)
-    print("  Raising arm...")
-    move_servo_smooth(servos['joint1'], 171)  # 2400µs → 171°
-    time.sleep(0.5)
+    # Close gripper to grab object
+    print("  Closing gripper...")
+    move_servo_smooth(servos['gripper'], 0)  # Close
+    time.sleep(1)
     
-    # SERVO2: 1760→800µs (Rotate or lift)
-    print("  Rotating...")
-    move_servo_smooth(servos['joint2'], 27)  # 800µs → 27°
+    # Raise arms up (with object)
+    print("  Raising arms...")
+    move_servo_smooth(servos['joint2'], 45)  # Raise joint2
+    time.sleep(0.3)
+    move_servo_smooth(servos['joint1'], 0)   # Raise joint1
     time.sleep(0.5)
     
     print("✓ Pickup complete")
@@ -144,42 +141,71 @@ def pickup():
 def drop():
     print("→ Drop sequence...")
     
-    # Initial positions (EXACT conversion from working pigpio)
-    # pigpio: SERVO1=2400µs, SERVO2=800µs, SERVO3=630µs
-    servos['joint1'].angle = 171      # SERVO1: 2400µs → 171°
-    servos['joint2'].angle = 27       # SERVO2: 800µs → 27°
-    servos['gripper'].angle = 12      # SERVO3: 630µs → 12°
+    # Initial position (holding object, raised)
+    servos['gripper'].angle = 0       # Closed (holding)
+    servos['joint1'].angle = 0        # Up
+    servos['joint2'].angle = 45       # Up
     time.sleep(0.5)
     
-    # SERVO2: 800→1760µs (Rotate or lift)
-    print("  Rotating back...")
-    move_servo_smooth(servos['joint2'], 113)  # 1760µs → 113°
+    # Lower to drop position
+    print("  Lowering to drop position...")
+    move_servo_smooth(servos['joint1'], 80)   # Lower joint1
+    time.sleep(0.3)
+    move_servo_smooth(servos['joint2'], 90)  # Lower joint2
     time.sleep(0.5)
     
-    # SERVO1: 2400→1000µs (Arm lower)
-    print("  Lowering arm...")
-    move_servo_smooth(servos['joint1'], 45)  # 1000µs → 45°
-    time.sleep(0.5)
-    
-    # SERVO3: 630→1250µs (Gripper open)
-    print("  Opening gripper...")
-    move_servo_smooth(servos['gripper'], 68)  # 1250µs → 68°
+    # Open gripper to release
+    print("  Opening gripper to release...")
+    move_servo_smooth(servos['gripper'], 60)  # Open
     time.sleep(1)
     
-    # SERVO1: 1000→2400µs (Arm raise)
-    print("  Raising arm...")
-    move_servo_smooth(servos['joint1'], 171)  # 2400µs → 171°
+    # Raise back to initial position
+    print("  Raising arms back...")
+    move_servo_smooth(servos['joint2'], 45)  # Raise joint2
+    time.sleep(0.3)
+    move_servo_smooth(servos['joint1'], 0)   # Raise joint1
     time.sleep(0.5)
-    
-    # SERVO2: 1760→800µs (Rotate)
-    move_servo_smooth(servos['joint2'], 27)  # 800µs → 27°
-    time.sleep(0.5)
-    
-    # SERVO3: 1250→630µs (Gripper close)
-    move_servo_smooth(servos['gripper'], 12)  # 630µs → 12°
-    time.sleep(1)
     
     print("✓ Drop complete")
+
+def reverse_route(route):
+    """Execute route in reverse to return to start"""
+    print(f"→ Returning to start ({len(route)} steps in reverse)...")
+    
+    # Reverse the route and invert directions
+    for i, step in enumerate(reversed(route)):
+        action = step["action"]
+        dur = step["duration"]
+        
+        # Invert the action
+        if action == "forward":
+            reverse_action = "backward"
+        elif action == "backward":
+            reverse_action = "forward"
+        elif action == "pivot_left":
+            reverse_action = "pivot_right"
+        elif action == "pivot_right":
+            reverse_action = "pivot_left"
+        else:
+            reverse_action = action
+        
+        print(f"  {i+1}. {reverse_action} ({dur}s)")
+        
+        if reverse_action == "forward":
+            move_forward(dur)
+        elif reverse_action == "backward":
+            move_backward(dur)
+        elif reverse_action == "pivot_left":
+            pivot_left(dur)
+        elif reverse_action == "pivot_right":
+            pivot_right(dur)
+        elif reverse_action == "stop":
+            stop_all()
+        
+        time.sleep(0.5)
+    
+    stop_all()
+    print("✓ Returned to start position")
 
 def replicate_route(route):
     print(f"→ Executing {len(route)} steps...")
@@ -285,6 +311,9 @@ def process_qr(qr_data):
         
         # Drop
         drop()
+        
+        # Return to start position
+        reverse_route(route)
         
         print(f"\n{'='*60}")
         print("✓✓✓ MISSION COMPLETE ✓✓✓")

@@ -34,29 +34,23 @@ def move_servo_smooth(servo_obj, from_angle, to_angle, step=2, delay=0.02):
 def pickup():
     print("Starting pickup sequence...")
     
-    # Initial position (home/raised)
-    gripper.angle = 30      # Open
-    joint1.angle = 15       # Up
-    joint2.angle = 70       # Up
-    time.sleep(0.5)
-    
-    # Lower to pickup position
-    print("Lowering to pickup...")
-    move_servo_smooth(joint2, 70, 90)  # Lower joint2
-    time.sleep(0.3)
-    move_servo_smooth(joint1, 15, 90)  # Lower joint1
-    time.sleep(0.5)
-    
-    # Close gripper to grab
-    print("Closing gripper...")
-    move_servo_smooth(gripper, 30, 1)  # Close
+    # Initial position (ready to pickup - arms down, gripper open)
+    print("Moving to pickup position...")
+    gripper.angle = 60      # Open
+    joint1.angle = 80       # Down
+    joint2.angle = 90       # Down
     time.sleep(1)
     
-    # Raise back up
-    print("Raising arm...")
-    move_servo_smooth(joint1, 90, 15)  # Raise joint1
+    # Close gripper to grab object
+    print("Closing gripper...")
+    move_servo_smooth(gripper, 60, 0)  # Close
+    time.sleep(1)
+    
+    # Raise arms up (with object)
+    print("Raising arms...")
+    move_servo_smooth(joint2, 90, 45)  # Raise joint2
     time.sleep(0.3)
-    move_servo_smooth(joint2, 90, 70)  # Raise joint2
+    move_servo_smooth(joint1, 80, 0)   # Raise joint1
     time.sleep(0.5)
     
     print("Pickup complete.")

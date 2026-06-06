@@ -9,7 +9,18 @@ let robotDir = 0; // 0=up, 1=right, 2=down, 3=left
 // Initialize
 document.addEventListener('DOMContentLoaded', function() {
     canvas = document.getElementById('pathCanvas');
+    if (!canvas) {
+        console.error('Canvas element not found!');
+        return;
+    }
+    
     ctx = canvas.getContext('2d');
+    if (!ctx) {
+        console.error('Could not get canvas context!');
+        return;
+    }
+    
+    console.log('Canvas initialized:', canvas.width, 'x', canvas.height);
     initCanvas();
     checkStatus();
     loadSavedPaths();
@@ -177,90 +188,178 @@ async function setServoAngle(servoName, angle) {
     });
 }
 
-// Path Creator - Canvas
+// ========== PATH CREATOR - CANVAS ==========
 function initCanvas() {
-    drawGrid();
-    drawRobot();
+    console.log('initCanvas called');
+    redrawCanvas();
 }
 
-function drawGrid() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = '#ddd';
-    ctx.lineWidth = 1;
+function redrawCanvas() {
+    if (!ctx || !canvas) {
+        console.error('Canvas or context not available!');
+        return;
+    }
     
+    console.log('=== REDRAW START ===');
+    console.log('Canvas dimensions:', canvas.width, 'x', canvas.height);
+    console.log('pathData length:', pathData.length);
+    console.log('pathData:', JSON.stringify(pathData));
+    console.log('robotPos:', robotPos);
+    
+    // Clear entire canvas
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Fill canvas with white background first
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    // Draw grid background
+    ctx.strokeStyle = '#e0e0e0';
+    ctx.lineWidth = 1;
     for (let i = 0; i <= canvas.width; i += gridSize) {
         ctx.beginPath();
         ctx.moveTo(i, 0);
         ctx.lineTo(i, canvas.height);
         ctx.stroke();
     }
-    
     for (let i = 0; i <= canvas.height; i += gridSize) {
         ctx.beginPath();
         ctx.moveTo(0, i);
         ctx.lineTo(canvas.width, i);
         ctx.stroke();
     }
-}
-
-function drawRobot() {
-    const x = robotPos.x * gridSize;
-    const y = robotPos.y * gridSize;
     
-    // Draw trail
-    ctx.fillStyle = 'rgba(102, 126, 234, 0.3)';
-    ctx.fillRect(x, y, gridSize, gridSize);
+    // Draw starting position marker (GREEN)
+    ctx.fillStyle = 'rgba(76, 175, 80, 0.6)';
+    ctx.fillRect(10 * gridSize, 10 * gridSize, gridSize, gridSize);
+    console.log('Drew starting position at pixel:', 10 * gridSize, 10 * gridSize);
     
-    // Draw robot
+    // TEST: Draw a red line to verify canvas drawing works
+    ctx.strokeStyle = '#ff0000';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(50, 50);
+    ctx.lineTo(150, 150);
+    ctx.stroke();
+    console.log('Drew test red line from (50,50) to (150,150)');
+    
+    // Draw path trail
+    let x = 10;
+    let y = 10;
+    
+    console.log('Starting path drawing loop, pathData.length =', pathData.length);
+    
+    for (let i = 0; i < pathData.length; i++) {
+        const step = pathData[i];
+        const oldX = x;
+        const oldY = y;
+        
+        console.log(`Processing step ${i}: ${step.action}`);
+        
+        // Calculate new position
+        if (step.action === 'forward') {
+            y = Math.max(0, y - 1); // UP
+        } else if (step.action === 'backward') {
+            y = Math.min(19, y + 1); // DOWN
+        } else if (step.action === 'pivot_left') {
+            x = Math.max(0, x - 1); // LEFT
+        } else if (step.action === 'pivot_right') {
+            x = Math.min(19, x + 1); // RIGHT
+        }
+        
+        console.log(`  Position changed from (${oldX},${oldY}) to (${x},${y})`);
+        
+        // Draw connecting line if position changed
+        if (oldX !== x || oldY !== y) {
+            const x1 = oldX * gridSize + gridSize/2;
+            const y1 = oldY * gridSize + gridSize/2;
+            const x2 = x * gridSize + gridSize/2;
+            const y2 = y * gridSize + gridSize/2;
+            
+            console.log(`  Drawing BLUE line from pixel (${x1},${y1}) to (${x2},${y2})`);
+            
+            // Draw THICK BLUE line
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+            
+            // Draw trail marker at new position
+            ctx.fillStyle = 'rgba(102, 126, 234, 0.5)';
+            ctx.fillRect(x * gridSize + 2, y * gridSize + 2, gridSize - 4, gridSize - 4);
+            console.log(`  Drew trail square at grid (${x},${y})`);
+        } else {
+            console.log(`  No position change, skipping line draw`);
+        }
+    }
+    
+    console.log('Finished path drawing loop');
+    
+    // Draw robot at final position
+    const robotX = robotPos.x * gridSize + gridSize/2;
+    const robotY = robotPos.y * gridSize + gridSize/2;
+    
+    console.log('Drawing robot at pixel:', robotX, robotY);
+    
+    // Robot body (BLUE CIRCLE)
     ctx.fillStyle = '#667eea';
     ctx.beginPath();
-    ctx.arc(x + gridSize/2, y + gridSize/2, gridSize/3, 0, Math.PI * 2);
+    ctx.arc(robotX, robotY, gridSize/3, 0, Math.PI * 2);
     ctx.fill();
     
-    // Draw direction indicator
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 2;
+    // Direction indicator (WHITE LINE)
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    const centerX = x + gridSize/2;
-    const centerY = y + gridSize/2;
-    const dirMap = [
-        [0, -gridSize/3],  // up
-        [gridSize/3, 0],   // right
-        [0, gridSize/3],   // down
-        [-gridSize/3, 0]   // left
+    ctx.moveTo(robotX, robotY);
+    
+    // Draw direction line
+    const dirOffsets = [
+        [0, -gridSize/3],   // 0: up
+        [gridSize/3, 0],    // 1: right
+        [0, gridSize/3],    // 2: down
+        [-gridSize/3, 0]    // 3: left
     ];
-    ctx.moveTo(centerX, centerY);
-    ctx.lineTo(centerX + dirMap[robotDir][0], centerY + dirMap[robotDir][1]);
+    const [dx, dy] = dirOffsets[robotDir];
+    ctx.lineTo(robotX + dx, robotY + dy);
     ctx.stroke();
+    
+    console.log('=== REDRAW END ===');
 }
 
 function addPathStep(action) {
     const duration = parseFloat(document.getElementById('stepDuration').value);
     
+    console.log('Adding path step:', action, 'duration:', duration);
+    
     pathData.push({ action, duration });
     
-    // Update robot position on canvas
-    const oldX = robotPos.x;
-    const oldY = robotPos.y;
-    
+    // Simple absolute direction movement - no rotation tracking
     if (action === 'forward') {
-        if (robotDir === 0) robotPos.y = Math.max(0, robotPos.y - 1);
-        else if (robotDir === 1) robotPos.x = Math.min(19, robotPos.x + 1);
-        else if (robotDir === 2) robotPos.y = Math.min(19, robotPos.y + 1);
-        else if (robotDir === 3) robotPos.x = Math.max(0, robotPos.x - 1);
+        // Forward always goes UP
+        robotPos.y = Math.max(0, robotPos.y - 1);
+        robotDir = 0; // Face up
     } else if (action === 'backward') {
-        if (robotDir === 0) robotPos.y = Math.min(19, robotPos.y + 1);
-        else if (robotDir === 1) robotPos.x = Math.max(0, robotPos.x - 1);
-        else if (robotDir === 2) robotPos.y = Math.max(0, robotPos.y - 1);
-        else if (robotDir === 3) robotPos.x = Math.min(19, robotPos.x + 1);
+        // Backward always goes DOWN
+        robotPos.y = Math.min(19, robotPos.y + 1);
+        robotDir = 2; // Face down
     } else if (action === 'pivot_left') {
-        robotDir = (robotDir + 3) % 4;
+        // Left always goes LEFT
+        robotPos.x = Math.max(0, robotPos.x - 1);
+        robotDir = 3; // Face left
     } else if (action === 'pivot_right') {
-        robotDir = (robotDir + 1) % 4;
+        // Right always goes RIGHT
+        robotPos.x = Math.min(19, robotPos.x + 1);
+        robotDir = 1; // Face right
     }
     
-    drawGrid();
-    drawRobot();
+    console.log('Robot now at:', robotPos, 'dir:', robotDir);
+    
+    redrawCanvas();
     updatePathSteps();
 }
 
@@ -276,8 +375,7 @@ function clearPath() {
     pathData = [];
     robotPos = { x: 10, y: 10 };
     robotDir = 0;
-    drawGrid();
-    drawRobot();
+    redrawCanvas();
     updatePathSteps();
     showNotification('Path cleared');
 }
@@ -285,27 +383,29 @@ function clearPath() {
 function resetRobotPath() {
     robotPos = { x: 10, y: 10 };
     robotDir = 0;
-    drawGrid();
     
+    // Replay path to get final position with SIMPLE absolute directions
     for (const step of pathData) {
         if (step.action === 'forward') {
-            if (robotDir === 0) robotPos.y = Math.max(0, robotPos.y - 1);
-            else if (robotDir === 1) robotPos.x = Math.min(19, robotPos.x + 1);
-            else if (robotDir === 2) robotPos.y = Math.min(19, robotPos.y + 1);
-            else if (robotDir === 3) robotPos.x = Math.max(0, robotPos.x - 1);
+            // Forward always goes UP
+            robotPos.y = Math.max(0, robotPos.y - 1);
+            robotDir = 0;
         } else if (step.action === 'backward') {
-            if (robotDir === 0) robotPos.y = Math.min(19, robotPos.y + 1);
-            else if (robotDir === 1) robotPos.x = Math.max(0, robotPos.x - 1);
-            else if (robotDir === 2) robotPos.y = Math.max(0, robotPos.y - 1);
-            else if (robotDir === 3) robotPos.x = Math.min(19, robotPos.x + 1);
+            // Backward always goes DOWN
+            robotPos.y = Math.min(19, robotPos.y + 1);
+            robotDir = 2;
         } else if (step.action === 'pivot_left') {
-            robotDir = (robotDir + 3) % 4;
+            // Left always goes LEFT
+            robotPos.x = Math.max(0, robotPos.x - 1);
+            robotDir = 3;
         } else if (step.action === 'pivot_right') {
-            robotDir = (robotDir + 1) % 4;
+            // Right always goes RIGHT
+            robotPos.x = Math.min(19, robotPos.x + 1);
+            robotDir = 1;
         }
     }
     
-    drawRobot();
+    redrawCanvas();
 }
 
 function updatePathSteps() {

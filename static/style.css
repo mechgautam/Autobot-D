@@ -337,12 +337,15 @@ header h1 {
 }
 
 #pathCanvas {
-    border: 2px solid #ddd;
+    border: 3px solid #667eea;
     border-radius: 10px;
-    background: #f9f9f9;
+    background: white;
     display: block;
     margin: 0 auto;
     max-width: 100%;
+    width: 400px;
+    height: 400px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
 }
 
 .path-steps {
